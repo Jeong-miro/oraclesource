@@ -1,0 +1,60 @@
+SELECT * FROM EMPLOYEES e ;
+
+-- first_name , last_name , job_id 컬럼
+
+SELECT e.FIRST_NAME ,e.LAST_NAME, e.JOB_ID 
+FROM EMPLOYEES e ;
+
+-- EMPLOYEES 에서 연봉이 12000 이상 되는 직원들의 LAST_NAME, SALARY 조회
+SELECT e.LAST_NAME ,e.SALARY  FROM EMPLOYEES e 
+WHERE e.SALARY > 12000 
+
+-- 사원번호가 176인 직원의 LAST_NAME, DEPARTMENT_ID 조회
+SELECT e.LAST_NAME ,e.DEPARTMENT_ID  FROM EMPLOYEES e 
+WHERE e.EMPLOYEE_ID = 176;
+-- 연복이 5000에서 12000 범위 이외인 사람들의 LAST_NAME, SALARY 조회
+SELECT e.LAST_NAME , e.SALARY FROM EMPLOYEES e 
+WHERE e.SALARY > 5000 AND e.SALARY < 12000
+ORDER BY e.salary DESC; 
+
+-- 20 번 or 50번 부서 근무 모든 사원의 last_name, department_no 오름차순 
+
+SELECT e.LAST_NAME ,e.DEPARTMENT_ID FROM EMPLOYEES e 
+WHERE e.DEPARTMENT_ID IN(20,50)
+ORDER BY e.LAST_NAME , e.DEPARTMENT_ID ;
+
+-- 커미션이 0보다 큰 사원들의 lastname salary commission_pct
+--단, salary 내림차순, commission_pct 내림차순
+SELECT e.LAST_NAME , e.SALARY , e.COMMISSION_PCT  FROM EMPLOYEES e 
+WHERE e.COMMISSION_PCT > 0 
+ORDER BY e.SALARY DESC , COMMISSION_PCT DESC;
+
+-- salary 가 2500 or 3500 or 7000 이 아니며 job_id 가
+-- sa_rep or st_clerk 인 직원 조회
+SELECT * FROM EMPLOYEES e
+WHERE e.SALARY NOT IN(2500,3500,7000) AND e.JOB_ID IN('SA_REP','ST_CLERK');
+
+-- 2015년도에 고용된 직원 조회 후 입사일(hire_date) 기준 오름차순 정렬+
+SELECT * FROM EMPLOYEES e 
+WHERE e.HIRE_DATE  >= '2015-01-01' AND e.HIRE_DATE <= '2015-12-31'
+ORDER BY e.HIRE_DATE ASC;
+
+
+-- 20 or 50 번 부서에서 근무하는 모든 사원들의
+-- lastname departno 오름차순
+-- 단 salary 5000~12000
+SELECT e.LAST_NAME , e.DEPARTMENT_ID 
+FROM EMPLOYEES e 
+WHERE e.DEPARTMENT_ID IN(20,50) AND e.SALARY BETWEEN 5000 AND 12000
+ORDER BY e.LAST_NAME , e.DEPARTMENT_ID ;
+-- 단 salary 5000~12000 가 아닌 직원들의
+-- lastname salary 조회
+SELECT e.LAST_NAME , e.SALARY 
+FROM EMPLOYEES e 
+WHERE e.SALARY NOT BETWEEN 5000 AND 12000;
+-- 2015년도에 고용된 직워 조회 (between 사용)
+
+SELECT *
+FROM EMPLOYEES e 
+WHERE e.HIRE_DATE BETWEEN '2015-01-01' AND '2015-12-31'
+ORDER BY e.HIRE_DATE ;
