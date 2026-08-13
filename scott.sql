@@ -509,6 +509,236 @@ CASE
 END AS CHG_MGR
 FROM EMP e;
 
+-- 다중행 함수
+-- sum(), avg(), count(), max(), min()
+
+-- 추가 수당 총계
+SELECT sum(e.COMM)
+FROM EMP e ;
+
+SELECT sum(e.sal) , sum(DISTINCT e.SAL),sum(ALL e.sal)
+FROM EMP e ;
+
+-- 개수
+-- count(*) : 전체 행 개수
+SELECT count(e.comm), count(*),count(e.sal), count(DISTINCT e.SAL),count(ALL e.sal)
+FROM emp e;
+
+SELECT e.comm FROM emp e;
+
+-- 최대 최소 값
+SELECT max(e.SAL ),min(e.SAL )
+FROM emp e;
+
+-- 10번 부서의 최고급여, 최저급여 조회
+
+SELECT MAX(e.sal),min(e.sal)
+FROM emp e
+WHERE e.DEPTNO = 10;
+
+-- 날짜도 가능 (큰건 가장 최근 날짜, 작은건 가장 오래된 날짜)
+SELECT MAX(e.HIREDATE ),min(e.HIREDATE )
+FROM emp e
+WHERE e.DEPTNO = 10;
+
+-- 평균
+
+SELECT avg(e.sal), avg(DISTINCT e.SAL),avg(ALL e.sal)
+FROM emp e;
+
+-- SQL Error [937] [42000]: ORA-00937: 단일 그룹의 그룹 함수가 아닙니다
+-- 해당 상황에서 empno는 행이12개, sum(e.comm)은 행이 1개 이므로 함께 뽑을 수 없다
+SELECT e.empno, sum(e.comm)
+FROM emp e;
+
+-- 결과값을 원하는 열로 묶어 출력 : group by
+
+-- 부서별 급여 평균 구하기
+
+SELECT e.deptno,avg(e.sal)
+FROM emp e
+GROUP BY e.DEPTNO;
+
+-- 부서별, 직책별 급여 평균 구하기
+
+SELECT e.deptno,e.job,avg(e.sal)
+FROM emp e
+GROUP BY e.DEPTNO,e.JOB 
+ORDER BY e.DEPTNO ,e.JOB 
+;
+
+-- group by ~~ having
+-- where 절에 그룹함수 사용 불가
+-- having : 만든 그룹을 조건별로 출력할 때 사용
+-- where 절과 having 이 존재 시 where 가 먼저 실행 됨
+
+-- SQL Error [934] [42000]: ORA-00934: 그룹 함수는 허가되지 않습니다
+
+SELECT e.deptno,e.job,avg(e.sal)
+FROM emp e
+WHERE avg(e.SAL) > 200
+GROUP BY e.DEPTNO,e.JOB 
+ORDER BY e.DEPTNO ,e.JOB 
+;
+
+-- 부서별,직책별 급여 평균 구하기(단, 급여가 2000 이상인 평균그룹만 출력)
+
+SELECT e.deptno,e.job,avg(e.sal)
+FROM emp e
+GROUP BY e.DEPTNO,e.JOB
+HAVING avg(e.SAL) > 200
+ORDER BY e.DEPTNO ,e.JOB 
+;
+
+-- 급여가 3000 이하인 직원들의 부서별,직책별 급여 평균 구하기
+--(단, 급여가 2000 이상인 평균그룹만 출력)
+
+SELECT e.deptno,e.job,avg(e.sal)
+FROM emp e
+WHERE e.sal <= 3000
+GROUP BY e.DEPTNO,e.JOB
+HAVING avg(e.SAL) > 200
+ORDER BY e.DEPTNO ,e.JOB 
+;
+
+-- 같은 직책에 종사하는 사원이 3명 이상인 직책과 인원수 출력
+-- 예시 MANAGER 3
+SELECT e.JOB , count(*)
+FROM emp e
+GROUP BY e.job
+HAVING count(e.job) >= 3 ;
+
+-- 사원들의 입사연도(hire)를 기준으로 부서별로 몇명이 입사했는지 출력
+-- 입사연도 to_char(YYYY)
+-- 1981 10 1
+
+SELECT to_char(e.HIREDATE ,'YYYY'),e.DEPTNO,count(*)
+FROM emp e
+GROUP BY to_char(e.HIREDATE ,'YYYY') , e.DEPTNO 
+
+-- 실행순서
+-- FROM => WHERE => GROUP BY => HAVING => SELECT => ORDER BY => 최종결과에서 N개 가져오기
+
+-- 데이터베이스 설계
+-- 데이터를 효율적으로 저장하고 관리하기 위해 테이블의 구조를 미리 정하는 것
+-- JOIN
+
+-- 조인 : 여러 테이블을 하나의 테이블처럼 사용
+-- A 와 B 가 있다면
+-- 1) 내부조인(INNER JOIN) A 와 B 의 교집합 내용
+-- 2) 외부조인(OUTER JOIN)
+--	 LEFT OUTER JOIN A 의 내용을 (교집합 부분은 포함/미포함 가능)
+-- 	 RIGHT OUTER JOIN B 의 내용을
+--	 FULL OUTER JOIN 전체 내용을 
+
+-- 48 행 12 * 4 = 48 개
+SELECT *
+FROM EMP E, DEPT D
+WHERE e.DEPTNO = d.DEPTNO 
+ORDER BY E.EMPNO;
+
+-- (inner) JOIN ~ ON : 내부조인
+-- 두 개의 테이블에서 일치한 정보를 기준으로 특정 열 가져오기
+SELECT e.EMPNO , e.ENAME , e.DEPTNO ,d.DNAME ,d.LOC 
+FROM EMP E JOIN DEPT D
+ON e.DEPTNO = d.DEPTNO 
+ORDER BY E.EMPNO;
+
+-- 비등가 조인
+-- EMP + SALGRADE
+-- SAL 800 => 700 ~ 1200 => GRADE 추출
+
+SELECT *
+FROM EMP E, SALGRADE s 
+WHERE e.SAL BETWEEN S.LOSAL AND S.HISAL 
+ORDER BY E.EMPNO;
+
+SELECT e.EMPNO ,E.ENAME ,E.SAL , s.GRADE 
+FROM EMP E INNER JOIN SALGRADE s 
+ON e.SAL BETWEEN S.LOSAL AND S.HISAL 
+ORDER BY s.GRADE ;
+
+-- SELF JOIN
+-- 자체 조인
+
+SELECT e.EMPNO ,e.ENAME ,e.MGR ,e2.ENAME 
+FROM EMP e , EMP e2 
+WHERE e.mgr = e2.EMPNO   
+ORDER BY E.EMPNO;
+-- 중복된 열 이름을 (MGR) 입력 시
+-- SQL Error [918] [42000]: ORA-00918: 열의 정의가 애매합니다
+-- JOIN 시 나올 수 있는 오류, e.MGR 과 e2.MGR 구분 할 수 없음
+SELECT e.EMPNO ,e.ENAME ,e.MGR ,e2.ENAME 
+FROM EMP e JOIN EMP e2 
+ON e.mgr = e2.EMPNO   
+ORDER BY E.EMPNO;
 
 
+-- 외부 조인 : 일치하지 않는 정보 가져오기(단, 왼쪽테이블 기준? 오른쪽테이블 기준)
+-- LEFT OUTER JOIN(왼쪽 외부 조인)
+SELECT e.EMPNO ,e.ENAME ,e.MGR ,e2.ENAME 
+FROM EMP e , EMP e2 
+WHERE e.mgr = e2.EMPNO(+)  
+ORDER BY E.EMPNO;
+
+-- RIGHT OUTER JOIN
+SELECT e.EMPNO ,e.ENAME ,e.MGR ,e2.ENAME 
+FROM EMP e , EMP e2 
+WHERE e.mgr(+) = e2.EMPNO 
+ORDER BY E.EMPNO;
+
+-- LEFT (OUTER) JOIN / RIGHT (OUTER) JOIN
+
+SELECT e.EMPNO ,e.ENAME ,e.MGR ,e2.ENAME 
+FROM EMP e LEFT OUTER JOIN EMP e2 
+ON e.mgr = e2.EMPNO
+ORDER BY E.mgr, e.EMPNO ;
+
+SELECT e.EMPNO ,e.ENAME ,e.MGR ,e2.ENAME 
+FROM EMP e RIGHT OUTER JOIN EMP e2 
+ON e.mgr = e2.EMPNO
+ORDER BY E.MGR ;
+
+SELECT e.EMPNO ,e.ENAME ,e.MGR ,e2.ENAME 
+FROM EMP e FULL OUTER JOIN EMP e2 
+ON e.mgr = e2.EMPNO
+ORDER BY E.EMPNO;
+
+-- 사원,부서 정보 출력(단, 급여 2000초과인 사원만)
+
+SELECT e.EMPNO ,e.ENAME ,e.DEPTNO ,d.DNAME ,d.loc 
+FROM EMP e JOIN dept d
+ON e.DEPTNO  = d.DEPTNO
+WHERE e.sal > 2000
+ORDER BY E.EMPNO;
+
+
+-- 서브쿼리
+--SELECT *
+--FROM EMP e
+--WHERE e.EMPNO = (SELECT e.EMPNO FROM emp e);
+
+-- 왼쪽이 메인쿼리  오른쪽이 (서브쿼리)
+
+-- 단일행 서브쿼리
+-- =, >=, <=, <>, ^=, !=
+
+-- jones 의 급여보다 높은 급여를 받는 사원 조회
+SELECT * FROM emp e WHERE e.SAL > (SELECT e2.SAL FROM emp e2 WHERE e2.ENAME ='JONES' );
+
+-- WARD 의 입사일보다 빨리 입사한 사원 조회
+
+SELECT * FROM emp e WHERE e.HIREDATE  < (SELECT e2.HIREDATE  FROM emp e2 WHERE e2.ENAME ='WARD' );
+
+-- 20번 부서에 속한 사원 중 전체 사원의 평균급여보다 높은 급여를 받는 사원 조회
+-- 부서정보(부서명, 위치) 조회
+SELECT e.EMPNO , e.ENAME , e.JOB , e.SAL, d.DNAME ,d.LOC 
+FROM emp e JOIN DEPT d 
+ON e.DEPTNO = d.DEPTNO  
+WHERE e.DEPTNO = 20 AND e.SAL > (
+SELECT AVG(e2.sal) 
+FROM emp e2);
+
+SELECT * FROM emp e WHERE e.SAL > (
+SELECT e2.SAL FROM emp e2 WHERE e2.JOB  = 'MANAGER' );
 
