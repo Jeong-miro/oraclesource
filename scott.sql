@@ -714,6 +714,9 @@ ORDER BY E.EMPNO;
 
 
 -- 서브쿼리
+-- where 절에 사용하는 서브쿼리
+-- from 절 : 인라인 뷰
+-- select 절 : 스칼라 서브쿼리
 --SELECT *
 --FROM EMP e
 --WHERE e.EMPNO = (SELECT e.EMPNO FROM emp e);
@@ -739,6 +742,407 @@ WHERE e.DEPTNO = 20 AND e.SAL > (
 SELECT AVG(e2.sal) 
 FROM emp e2);
 
+-- SQL Error [1427] [21000]: ORA-01427: 단일 행 하위 질의에 2개 이상의 행이 리턴되었습니다.
 SELECT * FROM emp e WHERE e.SAL > (
 SELECT e2.SAL FROM emp e2 WHERE e2.JOB  = 'MANAGER' );
+
+-- 다중행 서브쿼리
+-- in, any(some), all, exists
+
+SELECT * FROM emp e WHERE e.SAL IN (
+SELECT max(e2.SAL) FROM emp e2 GROUP BY e2.DEPTNO );
+
+--any(some) : 메인쿼리의 조건식을 만족하는 서브쿼리의 결과가 하나 이상이면 true 반환
+-- =any == in
+SELECT * FROM emp e WHERE e.SAL = SOME (
+SELECT max(e2.SAL) FROM emp e2 GROUP BY e2.DEPTNO );
+
+SELECT * FROM emp e WHERE e.SAL < any (
+SELECT e2.SAL FROM emp e2 WHERE e2.DEPTNO = 30)
+ORDER BY e.sal, e.EMPNO ;
+-- 위와 아래의 결과값이 같다 | < any == max() 와 같은 효과를 낸다
+SELECT * FROM emp e WHERE e.SAL < (
+SELECT max(e2.SAL) FROM emp e2 WHERE e2.DEPTNO = 30)
+ORDER BY e.sal, e.EMPNO ;
+
+-- all : 서브쿼리 모든 결과가 조건식에 맞아 떨어져야만 메인쿼리 조건식이 true 가 됨
+
+SELECT * FROM emp e WHERE e.SAL < ALL (
+SELECT e2.SAL FROM emp e2 WHERE e2.DEPTNO = 30)
+ORDER BY e.sal, e.EMPNO ;
+
+SELECT * FROM emp e WHERE e.SAL < (
+SELECT min(e2.SAL) FROM emp e2 WHERE e2.DEPTNO = 30)
+ORDER BY e.sal, e.EMPNO ;
+
+-- exists : 서브쿼리에 결과값이 하나 이상 있으면 조건식이 모두 true 가 됨, 없으면 false
+
+SELECT * FROM emp e WHERE EXISTS (
+SELECT d.DNAME FROM DEPT d  WHERE d.DEPTNO =10) ;
+
+-- 전체 사원 중 ALLEN 과 같은 직책인 사원들의 사원정보,부서정보 조회(사번,이름,직무,부서명 출력)
+SELECT e.empno ,e.ENAME ,e.JOB ,d.DNAME 
+FROM emp e JOIN DEPT d ON e.DEPTNO = d.DEPTNO  
+WHERE e.JOB = (
+SELECT e2.JOB FROM EMP e2 WHERE e2.ENAME = 'ALLEN');
+
+-- 10번부서에 근무하는 사원 중 30번 부서에 없는 직책을 가진 사원의 사번,이름,직무,부서번호,부서명
+-- 부서위치 조회
+
+SELECT e.empno ,e.ENAME ,e.JOB ,d.DNAME 
+FROM emp e JOIN DEPT d ON e.DEPTNO = d.DEPTNO  
+WHERE e.DEPTNO = 10 AND e.JOB NOT IN (
+SELECT e2.JOB FROM EMP e2 WHERE e2.DEPTNO = 30);
+
+-- 비교할 열이 여러 개인 다중열 서브쿼리
+SELECT *
+FROM emp e
+WHERE (e.DEPTNO,e.SAL ) 
+IN (SELECT e2.deptno,max(e2.sal) FROM emp e2 GROUP BY e2.deptno);
+
+-- FROM 절에 사용하는 서브쿼리(인라인 뷰)
+
+SELECT e10.*,d.*
+FROM (SELECT * FROM emp e WHERE e.DEPTNO = 10) e10,(SELECT * FROM dept d) D
+WHERE e10.DEPTNO = d.DEPTNO 
+;
+
+-- select 절 서브쿼리(스칼라 서브쿼리)
+SELECT e.EMPNO ,e.ENAME ,e.SAL ,
+	(SELECT s.GRADE 
+	FROM SALGRADE s 
+	WHERE e.sal 
+	BETWEEN s.LOSAL AND s.HISAL) AS SALGRADE,
+	(SELECT d.dname FROM DEPT d  WHERE e.DEPTNO = d.DEPTNO ) AS DNAME
+FROM emp e;
+
+-- 데이터 조작어(DML) : 추가,수정,삭제
+-- 1) 추가: INSERT
+--INSERT INTO 테이블명(컬럼명,....)
+--VALUES (값1,값2,.......)
+
+-- 연습용 테이블 생성
+-- DEPT 테이블 복제
+
+CREATE TABLE DEPT_TMP AS SELECT * FROM DEPT;
+
+-- EMP 테이블의 구조만 복제
+CREATE TABLE EMP_TMP AS SELECT * FROM EMP WHERE 1<>1;
+
+SELECT * FROM DEPT_TMP DT;
+SELECT * FROM EMP_TMP et ;
+
+-- DEPT_TMP 테이블에 50번 부서 추가
+INSERT INTO DEPT_TMP(DEPTNO,DNAME,LOC)
+VALUES (50,'DATABASE','SEOUL')
+;
+
+-- 컬럼명 생략하는 경우는 컬럼수에 맞춰서 들어온다면 가능
+INSERT INTO DEPT_TMP
+VALUES (60,'NETWORK','BUSAN');
+
+-- NULL 삽입이 가능한 컬럼은 NULL 명시 해 삽입
+INSERT INTO DEPT_TMP(DEPTNO ,DNAME ,LOC )
+VALUES (70,'WEB',NULL);
+
+
+-- NULL 암시적 처리
+INSERT INTO DEPT_TMP(DEPTNO ,DNAME )
+VALUES (80,'OS');
+
+-- 날짜 데이터 삽입
+-- -, / 가능
+-- 2010-10-25 2010/10/25 
+
+INSERT INTO EMP_TMP(EMPNO,ENAME,JOB,MGR,HIREDATE,SAL,COMM,DEPTNO)
+VALUES(1111,'성춘향','MANAGER',9999,'2010/10/25',4000,NULL,20);
+
+INSERT INTO EMP_TMP(EMPNO,ENAME,JOB,MGR,HIREDATE,SAL,COMM,DEPTNO)
+VALUES(2222,'홍길동','MANAGER',9999,'2010-10-25',4000,NULL,20);
+
+INSERT INTO EMP_TMP(EMPNO,ENAME,JOB,MGR,HIREDATE,SAL,COMM,DEPTNO)
+VALUES(3333,'김수호','MANAGER',1111,SYSDATE,4000,NULL,20);
+
+SELECT * FROM DEPT_TMP DT;
+SELECT * FROM EMP_TMP et ;
+
+-- 서브쿼리를 이용한 삽입 : INSERT 
+-- EMP 테이블 데이터 => EMP_TMP
+
+INSERT
+	INTO
+	EMP_TMP(EMPNO, ENAME, JOB, MGR, HIREDATE, SAL, COMM, DEPTNO)
+SELECT
+	EMPNO,
+	ENAME,
+	JOB,
+	MGR,
+	HIREDATE,
+	SAL,
+	COMM,
+	DEPTNO
+FROM
+	EMP E;
+
+INSERT
+	INTO
+	EMP_TMP(EMPNO, ENAME, JOB, MGR, HIREDATE, SAL, COMM, DEPTNO)
+SELECT
+	EMPNO,
+	ENAME,
+	JOB,
+	MGR,
+	HIREDATE,
+	SAL,
+	COMM,
+	DEPTNO
+FROM
+	EMP E
+JOIN SALGRADE s ON
+	E.SAL BETWEEN S.LOSAL AND S.HISAL
+	AND S.GRADE = 1;
+
+SELECT * FROM EMP_TMP;
+
+-- 수정:UPDATE
+--UPDATE 테이블명
+--SET 컬럼명=값, 컬럼명=값
+--WHERE 조건 (필수아님)
+
+-- DEPT_TMP 10번 부서번호 의 장소 변경(TOKYO)
+SELECT * FROM DEPT_TMP dt ;
+UPDATE DEPT_TMP dt 
+SET DT.LOC = 'TOKYO',(수정할내용) ,(수정할내용) , -- 조건마다 나열해 여러조건 사용 가능 
+WHERE DT.DEPTNO = 10;
+
+-- EMP_TMP 테이블 사원에서 SAL 이 2500 이하인 사원만 추가수당을 50으로 수정
+
+UPDATE EMP_TMP et 
+SET ET.COMM = 50
+WHERE ET.SAL <= 2500;
+
+-- DEPT 테이블의 40번 부서의 DNAME LOC 가져와서 DEPT_TEMP 50번 부서의 내용으로 변경
+
+UPDATE
+	DEPT_TMP dt
+SET
+	(DT.DNAME,
+	DT.LOC) = (
+	SELECT
+		D.DNAME ,
+		D.LOC
+	FROM
+		DEPT D
+	WHERE
+		D.DEPTNO = 40)
+WHERE
+	DT.DEPTNO = 50;
+
+-- 삭제 : DELETE 
+-- DELETE [FROM 테이블명](선택) WHERE 삭제할조건
+
+SELECT * FROM EMP_TMP ET;
+
+-- EMPNO = 1111 삭제
+
+DELETE FROM EMP_TMP 
+WHERE EMPNO = 1111;
+
+-- 테이블 데이터 전체 삭제
+DELETE FROM EMP_TMP;
+
+-- EMP,DEPT,SALGRADE 테이블을 복사
+-- 이름: EXAM_EMP , EXAM_DEPT , EXAM_SALGRADE
+CREATE TABLE EXAM_EMP AS SELECT * FROM EMP E;
+CREATE TABLE EXAM_DEPT AS SELECT * FROM DEPT D;
+CREATE TABLE EXAM_SALGRADE AS SELECT * FROM SALGRADE; 
+-- 새로 생성된 테이블에 데이터 삽입
+-- EXAM_DEPT
+-- 50, ORACLE, BUSAN
+-- 60, SQL, ILSAN
+-- 70, SELECT, INCHEON
+-- 80, DML, BUNDANG
+INSERT INTO EXAM_DEPT (DEPTNO ,DNAME ,LOC )
+VALUES (80,'DML','BUNDANG');
+
+SELECT * FROM EXAM_DEPT ed ;
+SELECT * FROM EXAM_EMP ee ;
+-- EXAM_EMP 테이블에 임의의 사원 정보 삽입
+-- 5명 삽입(50부서,60번부서)
+INSERT INTO EXAM_EMP(EMPNO, ENAME, JOB, MGR, HIREDATE, SAL, COMM, DEPTNO) 
+--VALUES(5500,'홍길동','MANAGER',7777,SYSDATE,4000,NULL,50);
+--VALUES(6500,'성춘향','MANAGER',7777,'1981-06-01',4000,NULL,60);
+--VALUES(7500,'김수호','MANAGER',7777,SYSDATE,4000,NULL,70);
+--VALUES(8500,'김길동','MANAGER',7777,SYSDATE,4000,NULL,80);
+--VALUES(9500,'박길동','MANAGER',7777,SYSDATE,4000,NULL,90);
+
+-- EXAM_EMP에 속한 사원중 50번 부서에서 근무하는 사원의 평균 급여보다 많이 받는 사원을
+-- 70번 부서로 옮기는 SQL 구문 작성
+UPDATE EXAM_EMP EE
+SET EE.DEPTNO = 70
+WHERE EE.SAL > (SELECT AVG(EE2.SAL) FROM EXAM_EMP ee2 WHERE DEPTNO=50 );
+-- EXAM_EMP 에 속한 사원 중 입사일이 가장 빠른 60번 부서 사원보다 늦게 입사한 사원의 급여를
+-- 10% 인상하고 80번 부서로 옮기는 SQL 구문 작성
+UPDATE
+	EXAM_EMP ee
+SET
+	EE2.SAL *= 1.1
+	EE.DEPTNO = 80
+WHERE
+EE.HIREDATE < (
+SELECT
+		EE3.HIREDATE
+FROM
+		EXAM_EMP EE3
+WHERE EE.DEPTNO = 60);
+
+UPDATE EXAM_EMP EE
+SET EE.DEPTNO = 80, EE.SAL=EE.SAL *1.1
+WHERE EE.HIREDATE  > (SELECT MIN(EE.HIREDATE) FROM EXAM_EMP ee WHERE DEPTNO=60 );
+-- EXAM_EMP 에 속한 사원 중 급여 등급이 5인 사원을 삭제하는 SQL 구문 작성
+DELETE
+FROM
+	EXAM_EMP
+WHERE
+	EMPNO IN (
+	SELECT
+	EE.EMPNO
+	FROM
+		EXAM_EMP ee
+	JOIN EXAM_SALGRADE es ON
+		EE.SAL BETWEEN ES.LOSAL AND ES.HISAL AND ES.GRADE =5 );
+
+
+-- 트랜잭션 : 더 이상 분할할 수 없는 최소 수행 단위
+-- C,U,D : INSERT,UPDATE,DELETE
+
+-- ROLLBACK : 트랜잭션 취소 
+-- COMMIT : 트랜잭션 반영
+
+CREATE TABLE DEPT_TCL AS SELECT *FROM DEPT;
+SELECT * FROM DEPT_TCL;
+
+-- 트랜잭션 시작
+INSERT INTO DEPT_TCL VALUES(50,'DATABASE','SEOUL');
+UPDATE DEPT_TCL dt SET LOC ='BUSAN' WHERE DT.DEPTNO = 40;
+DELETE FROM DEPT_TCL WHERE DNAME = 'RESEARCH';
+-- 트랜잭션 종료 
+ROLLBACK ;
+COMMIT  ;
+SELECT * FROM DEPT_TCL;
+
+-- 세션 : 데이터베이스 접속을 시작으로 해서 관련작업을 수행한 후 접속을 종료하기 까지의 전체 기간
+--
+DELETE FROM DEPT_TCL WHERE DEPTNO = 50;
+COMMIT;
+
+UPDATE DEPT_TCL DT 
+SET DT.LOC = 'SEOUL'
+WHERE DT.DEPTNO = 30;
+
+-- 1) SEOUL UPDATE / (커밋,롤백)전 2) BUSAN 입력 => LOCK
+UPDATE DEPT_TCL DT 
+SET DT.LOC = 'BUSAN'
+WHERE DT.DEPTNO = 30;
+
+COMMIT;
+
+-- DDL(데이터 정의어) - 즉시 반영(ROLLBACK, COMMIT x)
+-- 테이블 정의
+-- CREATE ,ALTER, DROP
+
+-- CREATE TABLE  테이블명(
+--	컬럼명1 타입,
+--	컬럼명2 타입,
+--)
+-- 테이블명은 문자로 시작(숫자,특수문자 _,$,#, 한글)
+-- SCOTT 안에서 동일한 테이블명은 존재 불가
+-- 예약어는 테이블 이름으로 사용 불가(EX ORDER)
+-- 컬럼명은 문자로 시작
+-- 하나의 테이블 안에서 컬럼명 중복 불가
+-- 자료형
+
+-- 1) 숫자 NUMBER(전체자릿수,소숫점이하자릿수) EX) NUMBER(7,2) , NUMBER(8)
+
+-- 2) 문자
+
+-- VARCHAR2(N 바이트) : 가변길이 문자열 EX) VARCHAR2(20) : 영어 20문자, 한글 6문자 
+-- CHAR(N 바이트) : 고정길이 문자열 EX) CHAR(20)
+-- NCHAR(N 개) : 고정길이 유니코드 문자열 EX) NCHAR(20) : 한글, 영어 모두 20문자
+-- NVARCHAR(N 개) : 가변길이 유니코드 문자열
+
+-- 3) 날짜 : DATE, TIMESTMAP
+-- 4) 대용량 데이터 :
+--		CLOB : 대용량 문자 데이터
+--		NCLOB : 대용량 유니코드 문자 데이터
+--		BLOB : 대용량 바이너리 데이터
+
+CREATE TABLE EMP_DDL(
+	EMPNO NUMBER(4),
+	ENAME VARCHAR2(10),
+	JOB VARCHAR2(9),
+	MGR NUMBER(4),
+	HIREDATE DATE,
+	SAL NUMBER(7,2),
+	COMM NUMBER(7,2),
+	DEPTNO NUMBER(2)
+);
+
+CREATE TABLE DEPT_DDL AS SELECT * FROM DEPT;
+
+-- 변경
+-- 컬럼 추가
+-- ALTER TABLE 테이블명 ADD 추가할컬럼명 타입;
+-- HP 컬럼 추가
+ALTER TABLE EMP_DDL ADD HP VARCHAR2(20);
+SELECT * FROM EMP_DDL;
+-- 컬럼명 변경
+-- ALTER TABLE 테이블명 RENAME COLUMN 기존 컬럼명 TO 변경 컬럼명;
+-- HP => TEL 변경
+
+ALTER TABLE EMP_DDL RENAME COLUMN HP TO TEL ;
+SELECT * FROM EMP_DDL;
+-- 자료형(자료타입의 길이) 변경 
+-- ALTER TABLE 테이블명 MODIFY 컬럼명 변경할타입;
+-- 사원번호 => 5자
+ALTER TABLE EMP_DDL MODIFY EMPNO NUMBER(5);
+
+-- 컬럼 제거
+-- ALTER TABLE 테이블명 DROP COLUMN 컬럼명;
+-- TEL 컬럼 제거
+ALTER TABLE EMP_DDL DROP COLUMN TEL;
+
+-- 테이블 이름 변경
+-- RENAME 원본테이블명 TO 변경테이블명;
+-- EMP_DDL => EMP_RENAME
+RENAME EMP_DDL TO EMP_RENAME;
+
+-- 테이블 삭제
+-- DROP TABLE 테이블명;
+DROP TABLE EMP_RENAME;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
